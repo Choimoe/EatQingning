@@ -8,7 +8,7 @@
     <meta charset="utf-8" />
     <meta name="viewport"
         content="initial-scale=1, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0, width=device-width,target-densitydpi=device-dpi" />
-    <link href="./static/index.css?v=20261207" rel="stylesheet" type="text/css">
+    <link href="./static/index.css?v=20261207-8" rel="stylesheet" type="text/css">
     <script src="https://code.createjs.com/1.0.0/createjs.min.js"></script>
     <script src="https://passport.cnblogs.com/scripts/jsencrypt.min.js"></script>
     <link href="https://cdn.staticfile.org/twitter-bootstrap/5.1.1/css/bootstrap.min.css" rel="stylesheet">
@@ -24,7 +24,11 @@
                 <div class="col-3">CPS</div>
                 <div class="col-2" id="cps"></div>
             </div>
-            <div id="GameScoreLayer-score" class="mb-2 d-flex flex-row justify-content-center text-start">
+            <div id="GameScoreLayer-BPM" class="mb-2 flex-row justify-content-center text-start">
+                <div class="col-3">BPM</div>
+                <div class="col-2" id="bpm"></div>
+            </div>
+            <div id="GameScoreLayer-score" class="mb-2 flex-row justify-content-center text-start">
                 <div class="col-3" data-i18n="score"></div>
                 <div class="col-2" id="score"></div>
             </div>
@@ -63,17 +67,22 @@
                             <ul class="dropdown-menu" aria-labelledby="mode">
                                 <li><a class="dropdown-item" onclick="changeMode(MODE_NORMAL)"
                                         data-i18n="normal">NORMAL-I18N</a></li>
-                                <li><a class="dropdown-item" onclick="changeMode(MODE_ENDLESS)"
-                                        data-i18n="endless">ENDLESS-I18N</a></li>
-                                <li><a class="dropdown-item" onclick="changeMode(MODE_PRACTICE)"
-                                        data-i18n="practice">PRACTICE-I18N</a></li>
                                 <li><a class="dropdown-item" onclick="changeMode(MODE_STAIR)"
                                         data-i18n="stair">STAIR-I18N</a></li>
                                 <li><a class="dropdown-item" onclick="changeMode(MODE_MINI)"
                                         data-i18n="minijack">MINIJACK-I18N</a></li>
                                 <li><a class="dropdown-item" onclick="changeMode(MODE_LONG)"
                                         data-i18n="longjack">LONGJACK-I18N</a></li>
+                                <li><a class="dropdown-item" onclick="changeMode(MODE_INTERACT)"
+                                        data-i18n="interact">INTERACT-I18N</a></li>
                             </ul>
+                        </div>
+                        <div id="endless-option"
+                            class="form-check d-flex justify-content-center align-items-center mb-3">
+                            <input class="form-check-input me-2" type="checkbox" id="endless-mode"
+                                onchange="changeEndlessMode(this.checked)">
+                            <label class="form-check-label" for="endless-mode"
+                                data-i18n="endless-mode">ENDLESS-MODE-I18N</label>
                         </div>
                         <a class="btn btn-secondary btn-lg" onclick="show_setting()"
                             data-i18n="settings">SETTINGS-I18N</a>
@@ -115,13 +124,20 @@
                         <input data-placeholder-i18n="default-20s" type="text" id="gameTime" class="form-control"
                             maxlength=4 placeholder="default-20s">
                     </div>
+                    <div class="input-group mb-3">
+                        <div class="input-group-prepend col-2">
+                            <span data-i18n="life" class="input-group-text">LIFE-I18N</span>
+                        </div>
+                        <input type="number" id="lifeCount" class="form-control" min="1" max="5"
+                            placeholder="1-5">
+                    </div>
                     <button type="button" class="btn btn-secondary btn-lg" onclick="show_btn();save_cookie();"
                         data-i18n="ok">OK-I18N</button>
                 </div>
             </div>
         </div>
     </div>
-    <script src="./static/index.js?v=20261207"></script>
+    <script src="./static/index.js?v=20261207-8"></script>
 </body>
 
 </html>

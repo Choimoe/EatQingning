@@ -1,4 +1,4 @@
-const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE_MINI = 5, MODE_LONG = 6;
+const MODE_NORMAL = 1, MODE_STAIR = 4, MODE_MINI = 5, MODE_LONG = 6, MODE_INTERACT = 7;
 
 (function (w) {
     function getJsonI18N() {
@@ -60,12 +60,17 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
     let transform, transitionDuration, welcomeLayerClosed;
 
     let mode = getMode();
+    let endlessMode = getEndlessMode();
+    let customLife = getCustomLife();
 
     let soundMode = getSoundMode();
 
     let _lastKey = 0;
     let _nextKeyDir = 1;
     let _jackked = 0;
+    let _interactHand = 1;
+    let _interactHasPrevious = false;
+    const LIFE_IMAGE = '<img src="./static/image/ClickBefore7.webp" alt="">';
 
     w.init = function () {
         showWelcomeLayer();
@@ -91,8 +96,26 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
     }
 
     function getMode() {
-        //有cookie优先返回cookie记录的，没有再返回normal
-        return cookie('gameMode') ? parseInt(cookie('gameMode')) : MODE_NORMAL;
+        let savedMode = parseInt(cookie('gameMode'));
+        return [MODE_NORMAL, MODE_STAIR, MODE_MINI, MODE_LONG, MODE_INTERACT].includes(savedMode) ? savedMode : MODE_NORMAL;
+    }
+
+    function getEndlessMode() {
+        let savedEndless = cookie('endlessMode');
+        if (savedEndless !== false) {
+            return savedEndless === 'true' || savedEndless === '1';
+        }
+        // 兼容旧版把无尽作为独立模式记录的 cookie。
+        return parseInt(cookie('gameMode')) === 2;
+    }
+
+    function getCustomLife() {
+        let savedLife = parseInt(cookie('lifeCount'));
+        return savedLife >= 1 && savedLife <= 5 ? savedLife : null;
+    }
+
+    function getStartingLives() {
+        return customLife === null ? (endlessMode ? 2 : 1) : customLife;
     }
 
     function getSoundMode() {
@@ -113,17 +136,22 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
 
     function modeToString(m) {
         if (m === MODE_NORMAL) return I18N['normal'];
-        if (m === MODE_ENDLESS) return I18N['endless'];
-        if (m === MODE_PRACTICE) return I18N['practice'];
         if (m === MODE_STAIR) return I18N['stair'];
         if (m === MODE_MINI) return I18N['minijack'];
         if (m === MODE_LONG) return I18N['longjack'];
+        if (m === MODE_INTERACT) return I18N['interact'];
     }
 
     w.changeMode = function (m) {
         mode = m;
         cookie('gameMode', m);
         $('#mode').text(modeToString(m));
+        gameRestart();
+    }
+
+    w.changeEndlessMode = function (enabled) {
+        endlessMode = !!enabled;
+        cookie('endlessMode', endlessMode ? 'true' : 'false', 100);
         gameRestart();
     }
 
@@ -204,7 +232,6 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
             src: "./static/music/tap.mp3",
             id: "tap"
         });
-        gameRestart();
     }
 
     function gameRestart() {
@@ -212,13 +239,15 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
         _gameBBListIndex = 0;
         _gameScore = 0;
         _gameClick = 0;
-        _gameHealth = 2;
+        _gameHealth = getStartingLives();
         _gameOver = false;
         _gameStart = false;
         _gameTimeNum = _gameSettingNum;
         _gameStartTime = 0;
         _lastKey = Math.floor(Math.random() * 1000) % 4;
         _jackked = 0;
+        _interactHand = 1;
+        _interactHasPrevious = false;
         countBlockSize();
         refreshGameLayer(GameLayer[0]);
         refreshGameLayer(GameLayer[1], 1);
@@ -244,7 +273,7 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
     function timer() {
         _gameTimeNum--;
         _gameStartTime++;
-        if (mode === MODE_NORMAL && _gameTimeNum <= 0) {
+        if (!endlessMode && _gameTimeNum <= 0) {
             GameTimeLayer.innerHTML = I18N['time-up'] + '!';
             gameOver();
             GameLayerBG.className += ' flash';
@@ -256,17 +285,24 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
     }
 
     function updatePanel() {
-        if (mode === MODE_NORMAL) {
+        updateLifePanel();
+        GameTimeLayer.classList.toggle('endless-panel', endlessMode);
+        GameTimeLayer.classList.toggle('with-bpm', mode >= MODE_STAIR);
+        let cps = getCPS();
+        let bpm = mode >= MODE_STAIR ? '<br><span class="bpm">BPM:' + (cps * 15).toFixed(0) + '</span>' : '';
+        if (!endlessMode) {
             if (!_gameOver) {
-                GameTimeLayer.innerHTML = createTimeText(_gameTimeNum);
+                GameTimeLayer.innerHTML = createTimeText(_gameTimeNum) + bpm;
             }
-        } else if (mode === MODE_ENDLESS) {
-            let cps = getCPS();
-            let text = (cps === 0 ? I18N['calculating'] : cps.toFixed(2));
-            GameTimeLayer.innerHTML = `CPS:${text}`;
         } else {
-            GameTimeLayer.innerHTML = `SCORE:${_gameScore}`;
+            let text = (cps === 0 ? I18N['calculating'] : cps.toFixed(2));
+            GameTimeLayer.innerHTML = `CPS:${text}${bpm}`;
         }
+    }
+
+    function updateLifePanel() {
+        let life = Math.max(0, _gameHealth);
+        $('#LifeLayer').attr('aria-label', 'Life: ' + life).html('Life: ' + LIFE_IMAGE.repeat(life));
     }
     //使重试按钮获得焦点
     function foucusOnReplay() {
@@ -329,10 +365,44 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
         return (key + 1 + Math.floor(Math.random() * 3)) % 4;
     }
 
+    const _interactLanes = [
+        [0, 1, 2],
+        [1, 2, 3],
+    ];
+    const _interactWeights = [
+        [45, 45, 10],
+        [10, 45, 45],
+    ];
+
+    function nextInteractionKey() {
+        let candidates = _interactLanes[_interactHand].map((lane, index) => ({
+            lane: lane,
+            weight: _interactWeights[_interactHand][index],
+        }));
+        if (_interactHasPrevious) {
+            candidates = candidates.filter(item => _interactHand === 0 ? item.lane < _lastKey : item.lane > _lastKey);
+        }
+
+        let roll = Math.random() * candidates.reduce((sum, item) => sum + item.weight, 0);
+        for (let item of candidates) {
+            roll -= item.weight;
+            if (roll < 0) {
+                _lastKey = item.lane;
+                break;
+            }
+        }
+        _interactHand = 1 - _interactHand;
+        _interactHasPrevious = true;
+        return _lastKey;
+    }
+
     function nextKeyGen(test) {
         if (mode === MODE_LONG) {
             if (Math.random() < 0.05) _lastKey = randomOtherKey(_lastKey);
             return _lastKey;
+        }
+        if (mode === MODE_INTERACT) {
+            return nextInteractionKey();
         }
         if (test === 1) {
             if (_jackked > 0) _jackked--;
@@ -373,7 +443,10 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
                 });
                 r.className += ' t' + (Math.floor(Math.random() * 1000) % 8 + 1);
                 r.notEmpty = true;
-                i = (Math.floor(j / 4) + 1) * 4 + nextKeyGen(2);
+                let nextRowStart = (Math.floor(j / 4) + 1) * 4;
+                if (nextRowStart < box.children.length) {
+                    i = nextRowStart + nextKeyGen(2);
+                }
             } else {
                 r.notEmpty = false;
             }
@@ -440,18 +513,10 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
                 createjs.Sound.play("err");
             }
             tar.classList.add('bad');
-            if ((mode === MODE_NORMAL || mode >= MODE_STAIR) && _gameHealth > 0) {
-                _gameHealth--;
-                _gameScore -= 10;
-            } else {
-                if (mode === MODE_PRACTICE) {
-                    setTimeout(() => {
-                        tar.classList.remove('bad');
-                    }, 500);
-                } else {
-                    gameOver();
-                }
-            }
+            _gameHealth = Math.max(0, _gameHealth - 1);
+            _gameScore -= 10;
+            updateLifePanel();
+            if (_gameHealth === 0) gameOver();
         }
         return false;
     }
@@ -471,6 +536,7 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
         }
         html += '</div>';
         html += '<div id="GameTimeLayer" class="text-center"></div>';
+        html += '<div id="LifeLayer"></div>';
         return html;
     }
 
@@ -483,19 +549,19 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
     function showWelcomeLayer() {
         welcomeLayerClosed = false;
         $('#mode').text(modeToString(mode));
+        $('#endless-mode').prop('checked', endlessMode);
         $('#welcome').css('display', 'block');
     }
 
     function getBestScore(score) {
-        // 练习模式不会进入算分界面
-        let cookieName = (mode === MODE_NORMAL ? 'bast-score' : 'endless-best-score');
+        let cookieName = endlessMode ? 'endless-best-score' : 'bast-score';
         let best = cookie(cookieName) ? Math.max(parseFloat(cookie(cookieName)), score) : score;
         cookie(cookieName, best.toFixed(2), 100);
         return best;
     }
 
     function scoreToString(score) {
-        return mode === MODE_ENDLESS ? score.toFixed(2) : score.toString();
+        return endlessMode ? score.toFixed(2) : score.toString();
     }
 
     function legalDeviationTime() {
@@ -505,21 +571,18 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
     function showGameScoreLayer(cps) {
         let l = $('#GameScoreLayer');
         let c = $(`#${_gameBBList[_gameBBListIndex - 1].id}`).attr('class').match(_ttreg)[1];
-        let score = (mode === MODE_ENDLESS ? cps : _gameScore);
+        let score = (endlessMode ? cps : _gameScore);
         let best = getBestScore(score);
         l.attr('class', l.attr('class').replace(/bgc\d/, 'bgc' + c));
         $('#GameScoreLayer-text').html(shareText(cps));
-        let normalCond = legalDeviationTime() || mode !== MODE_NORMAL;
+        let normalCond = endlessMode || legalDeviationTime();
         l.css('color', normalCond ? '' : 'red');
-        let bpm = cps * 15;
-        let prefix = '';
-        if (mode === MODE_STAIR) { bpm = cps * 15; prefix = '(' + bpm.toFixed(0) + 'stream)' }
-        if (mode === MODE_MINI) { bpm = cps * 15; prefix = '(' + bpm.toFixed(0) + 'minijack)' }
-        if (mode === MODE_LONG) { bpm = cps * 15; prefix = '(' + bpm.toFixed(0) + 'longjack)' }
-
-        $('#cps').text(cps.toFixed(2) + prefix);
+        let showBpm = mode >= MODE_STAIR;
+        $('#cps').text(cps.toFixed(2));
+        $('#bpm').text(showBpm ? (cps * 15).toFixed(0) : '');
+        $('#GameScoreLayer-BPM').css('display', showBpm ? 'flex' : 'none');
         $('#score').text(scoreToString(score));
-        $('#GameScoreLayer-score').css('display', mode === MODE_ENDLESS ? 'none' : '');
+        $('#GameScoreLayer-score').css('display', endlessMode ? 'none' : 'flex');
         $('#best').text(scoreToString(best));
 
         l.css('display', 'block');
@@ -541,13 +604,13 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
     }
 
     function shareText(cps) {
-        if (mode === MODE_NORMAL) {
+        if (!endlessMode) {
             let date2 = new Date();
             deviationTime = (date2.getTime() - _date1.getTime())
             if (!legalDeviationTime()) {
                 return I18N['time-over'] + ((deviationTime / 1000) - _gameSettingNum).toFixed(2) + 's';
             }
-            SubmitResults();
+            if (mode === MODE_NORMAL) SubmitResults();
         }
 
         if (cps <= 5) return I18N['text-level-1'];
@@ -591,6 +654,8 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
     function initSetting() {
         $("#username").val(cookie("username") ? cookie("username") : "");
         $("#message").val(cookie("message") ? cookie("message") : "");
+        customLife = getCustomLife();
+        $("#lifeCount").val(customLife === null ? "" : customLife);
         if (cookie("title")) {
             $('title').text(cookie('title'));
             $('#title').val(cookie('title'));
@@ -608,8 +673,8 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
         if (cookie('gameTime')) {
             $('#gameTime').val(cookie('gameTime'));
             _gameSettingNum = parseInt(cookie('gameTime'));
-            gameRestart();
         }
+        gameRestart();
     }
 
     w.show_btn = function () {
@@ -630,6 +695,14 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
             if (value) {
                 cookie(s, value.toString(), 100);
             }
+        }
+        let lifeValue = parseInt($('#lifeCount').val());
+        if (lifeValue >= 1) {
+            customLife = Math.min(5, lifeValue);
+            cookie('lifeCount', customLife, 100);
+        } else {
+            customLife = null;
+            cookie('lifeCount', 'default', 100);
         }
         initSetting();
     }
