@@ -140,53 +140,67 @@ body {
     background-position: center;
 }
 
+.block::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url(./image/ClickAfter.webp);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: auto 86%;
+    opacity: 0;
+    pointer-events: none;
+}
+
 .t1 {
     background-size: auto 100%;
-    background-image: url(./image/ClickBefore1.png);
+    background-image: url(./image/ClickBefore1.webp);
 }
 
 .t2 {
     background-size: auto 100%;
-    background-image: url(./image/ClickBefore2.png);
+    background-image: url(./image/ClickBefore2.webp);
 }
 
 .t3 {
     background-size: auto 100%;
-    background-image: url(./image/ClickBefore3.png);
+    background-image: url(./image/ClickBefore3.webp);
 }
 
 .t4 {
     background-size: auto 100%;
-    background-image: url(./image/ClickBefore4.png);
+    background-image: url(./image/ClickBefore4.webp);
 }
 
 .t5 {
     background-size: auto 100%;
-    background-image: url(./image/ClickBefore5.png);
+    background-image: url(./image/ClickBefore5.webp);
 }
 
 .t6 {
     background-size: auto 100%;
-    background-image: url(./image/ClickBefore6.png);
+    background-image: url(./image/ClickBefore6.webp);
 }
 
 .t7 {
     background-size: auto 100%;
-    background-image: url(./image/ClickBefore7.png);
+    background-image: url(./image/ClickBefore7.webp);
 }
 
 .t8 {
     background-size: auto 100%;
-    background-image: url(./image/ClickBefore8.png);
+    background-image: url(./image/ClickBefore8.webp);
 }
 
-.tt1,
-.tt2,
-.tt3,
-.tt4,
-.tt5 {
-    background-size: auto 86%;
-    background-image: url(./image/ClickAfter.png);
+.tt1::after,
+.tt2::after,
+.tt3::after,
+.tt4::after,
+.tt5::after,
+.tt6::after,
+.tt7::after,
+.tt8::after {
+    opacity: .15;
 }
 
 .bl {

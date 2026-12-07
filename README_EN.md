@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://choimoe.github.io/games/EatQingning/index.html"><img src="https://github.com/Choimoe/EatQingning/blob/main/static/image/ClickBefore7.png?raw=true" width="100" height="100" alt="EatKano"></a>
+  <a href="https://choimoe.github.io/games/EatQingning/index.html"><img src="https://github.com/Choimoe/EatQingning/blob/main/static/image/ClickBefore7.webp?raw=true" width="100" height="100" alt="EatKano"></a>
 </p>
 <div align="center">
 

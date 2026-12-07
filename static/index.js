@@ -65,7 +65,7 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
 
     let _lastKey = 0;
     let _nextKeyDir = 1;
-    let _jackked = 1;
+    let _jackked = 0;
 
     w.init = function () {
         showWelcomeLayer();
@@ -124,6 +124,7 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
         mode = m;
         cookie('gameMode', m);
         $('#mode').text(modeToString(m));
+        gameRestart();
     }
 
     w.readyBtn = function () {
@@ -217,6 +218,7 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
         _gameTimeNum = _gameSettingNum;
         _gameStartTime = 0;
         _lastKey = Math.floor(Math.random() * 1000) % 4;
+        _jackked = 0;
         countBlockSize();
         refreshGameLayer(GameLayer[0]);
         refreshGameLayer(GameLayer[1], 1);
@@ -314,8 +316,28 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
         [-1, -1, 0.2, 0.7],
         [0.7, 0.2, -1, -1],
     ];
+
+    function randomJackCount() {
+        const roll = Math.random() * 100;
+        if (roll < 20) return 0;
+        if (roll < 80) return 1;
+        if (roll < 95) return 2;
+        return 3;
+    }
+
+    function randomOtherKey(key) {
+        return (key + 1 + Math.floor(Math.random() * 3)) % 4;
+    }
+
     function nextKeyGen(test) {
-        if (test === 1) { _jackked = 0; return _lastKey; }
+        if (mode === MODE_LONG) {
+            if (Math.random() < 0.05) _lastKey = randomOtherKey(_lastKey);
+            return _lastKey;
+        }
+        if (test === 1) {
+            if (_jackked > 0) _jackked--;
+            return _lastKey;
+        }
         if (mode === MODE_STAIR) {
             if (Math.random() < _changeDirProb[_nextKeyDir === 1 ? 0 : 1][_lastKey]) _nextKeyDir = -_nextKeyDir;
             _newKey = (_lastKey + _nextKeyDir + 4) % 4;
@@ -323,16 +345,15 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
             return _newKey;
         }
         if (mode === MODE_MINI) {
-            if (_jackked == 1) { _jackked = 0; return _lastKey; }
-            _lastKey = (_lastKey + 1 + Math.floor(Math.random() * 1000) % 3) % 4;
-            _jackked = 1;
-            return _lastKey;
-        }
-        if (mode === MODE_LONG) {
+            if (_jackked > 0) {
+                _jackked--;
+                return _lastKey;
+            }
+            _lastKey = randomOtherKey(_lastKey);
+            _jackked = randomJackCount();
             return _lastKey;
         }
         _lastKey = Math.floor(Math.random() * 1000) % 4;
-        _jackked = 1;
         return _lastKey;
     }
 
@@ -671,9 +692,10 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
         const img = document.getElementById('click-before-image');
         saveImage(img, r => {
             clickBeforeStyle.html(`
-                .t1, .t2, .t3, .t4, .t5 {
+                .t1, .t2, .t3, .t4, .t5, .t6, .t7, .t8 {
                    background-size: auto 100%;
                    background-image: url(${r});
+                }
             }`);
         })
     }
@@ -686,9 +708,11 @@ const MODE_NORMAL = 1, MODE_ENDLESS = 2, MODE_PRACTICE = 3, MODE_STAIR = 4, MODE
         const img = document.getElementById('click-after-image');
         saveImage(img, r => {
             clickAfterStyle.html(`
-                .tt1, .tt2, .tt3, .tt4, .tt5 {
+                .tt1::after, .tt2::after, .tt3::after, .tt4::after,
+                .tt5::after, .tt6::after, .tt7::after, .tt8::after {
                   background-size: auto 86%;
                   background-image: url(${r});
+                }
             }`);
         })
     }
